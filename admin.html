@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>لوحة الإدارة</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bk:#0a0a0a;--card:#131313;--ln:#2a2a2a;--red:#e11d2e;--yel:#ffe600;--mut:#a1a1aa;color-scheme:dark}
+*{box-sizing:border-box}body{margin:0;background:var(--bk);color:#fff;font-family:'Cairo',Tahoma,sans-serif;padding:16px;max-width:1000px;margin-inline:auto}
+h1{border-bottom:3px solid var(--red);padding-bottom:8px;font-size:22px}
+input,select{background:#000;color:#fff;border:2px solid var(--ln);padding:10px;font:inherit;width:100%;margin:6px 0}
+button{background:var(--yel);color:#000;border:0;font:800 14px 'Cairo';padding:8px 14px;cursor:pointer;margin:2px}
+button.r{background:var(--red);color:#fff}
+.box{background:var(--card);border:2px solid var(--ln);padding:16px;margin:12px 0}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.stats b{display:block;font-size:26px;color:var(--yel)}
+.bar{display:flex;gap:8px;flex-wrap:wrap}.bar>*{flex:1;min-width:140px}
+.tw{overflow-x:auto}table{width:100%;border-collapse:collapse;min-width:640px}
+th,td{padding:8px;border-bottom:1px solid var(--ln);text-align:right;font-size:14px}th{color:var(--mut)}
+.ok{color:#4ade80}.bad{color:#f87171}.warn{color:var(--yel)}
+</style></head><body>
+<h1>لوحة إدارة SPORTING GYM</h1>
+<div id="login" class="box">
+<input id="em" type="email" placeholder="الإيميل" autocomplete="username">
+<input id="pw" type="password" placeholder="كلمة السر" autocomplete="current-password">
+<button id="in">دخول</button> <span id="msg" class="bad"></span>
+</div>
+<div id="app" hidden>
+<div class="stats">
+<div class="box">الساري<b id="s1">0</b></div>
+<div class="box">قرب ينتهي<b id="s2">0</b></div>
+<div class="box">المنتهي<b id="s3">0</b></div></div>
+<div class="bar"><input id="q" placeholder="بحث بالاسم أو الموبايل">
+<select id="f"><option value="">الكل</option><option value="ok">ساري</option><option value="warn">قرب ينتهي (7 أيام)</option><option value="bad">منتهي</option></select>
+<button class="r" id="out" style="flex:0">خروج</button></div>
+<div class="box tw"><table><thead><tr><th>الاسم</th><th>الموبايل</th><th>الباقة</th><th>ينتهي</th><th>الحالة</th><th></th></tr></thead><tbody id="tb"></tbody></table></div>
+</div>
+<script>
+var SB_URL='https://coxsirfyzudwhlwyqyds.supabase.co',SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNveHNpcmZ5enVkd2hsd3lxeWRzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY1NjQ0OTcsImV4cCI6MjExMjE0MDQ5N30.iZwFeZQlFXmsXuajkIyQLOQNhwSyc2bpyszqCpeTHO8';
+var tok=null,rows=[],$=function(i){return document.getElementById(i)};
+function esc(s){return String(s).replace(/[<>&"']/g,'')}
+function api(path,opt){opt=opt||{};opt.headers=Object.assign({apikey:SB_KEY,Authorization:'Bearer '+tok,'Content-Type':'application/json'},opt.headers||{});
+return fetch(SB_URL+path,opt).then(function(r){if(!r.ok)throw r.status;return r.text()}).then(function(t){return t?JSON.parse(t):null})}
+$('in').onclick=function(){
+fetch(SB_URL+'/auth/v1/token?grant_type=password',{method:'POST',headers:{apikey:SB_KEY,'Content-Type':'application/json'},body:JSON.stringify({email:$('em').value.trim(),password:$('pw').value})})
+.then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(j){tok=j.access_token;$('pw').value='';$('login').hidden=true;$('app').hidden=false;load()})
+.catch(function(){$('msg').textContent='بيانات الدخول غلط'})};
+$('out').onclick=function(){tok=null;rows=[];$('app').hidden=true;$('login').hidden=false};
+function load(){api('/rest/v1/subscriptions?select=*&order=end_date.asc').then(function(r){rows=r;draw()}).catch(function(){alert('مفيش صلاحية أو في مشكلة في الاتصال')})}
+function st(r){var d=new Date();d.setHours(0,0,0,0);var l=Math.ceil((new Date(r.end_date)-d)/864e5);return {l:l,k:l<=0?'bad':l<=7?'warn':'ok'}}
+function draw(){var q=$('q').value.trim(),f=$('f').value,c={ok:0,warn:0,bad:0},o='';
+rows.forEach(function(r){var s=st(r);if(s.k=='warn')c.warn++;else c[s.k]++;
+if(q&&(r.name+r.phone).indexOf(q)<0)return;if(f&&s.k!=f)return;
+o+='<tr><td>'+esc(r.name)+'</td><td>'+esc(r.phone)+'</td><td>'+esc(r.plan)+'</td><td>'+esc(r.end_date)+'</td><td class="'+s.k+'">'+(s.l>0?'متبقي '+s.l+' يوم':'منتهي')+'</td><td><button data-a="r" data-i="'+r.id+'">تجديد شهر</button><button class="r" data-a="d" data-i="'+r.id+'">حذف</button></td></tr>'});
+$('tb').innerHTML=o||'<tr><td colspan="6">مفيش نتائج</td></tr>';$('s1').textContent=c.ok;$('s2').textContent=c.warn;$('s3').textContent=c.bad}
+$('q').oninput=draw;$('f').onchange=draw;
+$('tb').onclick=function(e){var b=e.target.closest('button');if(!b)return;var id=b.dataset.i,r=rows.filter(function(x){return x.id==id})[0];
+if(b.dataset.a=='d'){if(!confirm('تحذف اشتراك '+r.name+'؟'))return;api('/rest/v1/subscriptions?id=eq.'+id,{method:'DELETE'}).then(load)}
+else{var base=new Date(r.end_date),t=new Date();if(base<t)base=t;base.setDate(base.getDate()+30);
+api('/rest/v1/subscriptions?id=eq.'+id,{method:'PATCH',body:JSON.stringify({end_date:base.toISOString().slice(0,10)})}).then(load)}};
+</script></body></html>
