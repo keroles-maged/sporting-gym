@@ -42,8 +42,8 @@ function api(path,opt){opt=opt||{};opt.headers=Object.assign({apikey:SB_KEY,Auth
 return fetch(SB_URL+path,opt).then(function(r){if(!r.ok)throw r.status;return r.text()}).then(function(t){return t?JSON.parse(t):null})}
 $('in').onclick=function(){
 fetch(SB_URL+'/auth/v1/token?grant_type=password',{method:'POST',headers:{apikey:SB_KEY,'Content-Type':'application/json'},body:JSON.stringify({email:$('em').value.trim(),password:$('pw').value})})
-.then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(j){tok=j.access_token;$('pw').value='';$('login').hidden=true;$('app').hidden=false;load()})
-.catch(function(){$('msg').textContent='بيانات الدخول غلط'})};
+.then(function(r){return r.json().then(function(j){if(!r.ok)throw j;return j})}).then(function(j){tok=j.access_token;$('pw').value='';$('login').hidden=true;$('app').hidden=false;load()})
+.catch(function(e){var m=(e&&(e.msg||e.error_description||e.message))||'';$('msg').textContent=/not confirmed/i.test(m)?'الإيميل لسه مش متأكد (Confirm) من Supabase':/invalid login/i.test(m)?'الإيميل أو كلمة السر غلط':'خطأ: '+(m||'اتصال')})};
 $('out').onclick=function(){tok=null;rows=[];$('app').hidden=true;$('login').hidden=false};
 function load(){api('/rest/v1/subscriptions?select=*&order=end_date.asc').then(function(r){rows=r;draw()}).catch(function(){alert('مفيش صلاحية أو في مشكلة في الاتصال')})}
 function st(r){var d=new Date();d.setHours(0,0,0,0);var l=Math.ceil((new Date(r.end_date)-d)/864e5);return {l:l,k:l<=0?'bad':l<=7?'warn':'ok'}}
