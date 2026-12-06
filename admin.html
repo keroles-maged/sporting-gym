@@ -67,7 +67,7 @@ var n=$('an').value.trim(),ph=$('ap').value.trim(),st=$('as').value,p=PL[$('apl'
 if(n.length<3||!/^01\d{9}$/.test(ph)||!st){$('fm').textContent='اكتب الاسم ورقم موبايل صحيح (11 رقم) وتاريخ البداية';return}
 var body={name:n,phone:ph,plan:p.n,start_date:st,end_date:addDays(st,p.d),price:p.p};
 var req=editId?api('/rest/v1/subscriptions?id=eq.'+editId,{method:'PATCH',body:JSON.stringify(body)}):api('/rest/v1/subscriptions',{method:'POST',body:JSON.stringify(body),headers:{Prefer:'return=minimal'}});
-req.then(function(){resetForm();load()}).catch(function(c){$('fm').textContent='فشل الحفظ ('+c+')'})};
+req.then(function(){resetForm();load()}).catch(function(c){$('fm').textContent=c==409?'الرقم ده مسجل بالفعل، استخدم تعديل أو تجديد':'فشل الحفظ ('+c+')'})};
 $('tb').onclick=function(e){var b=e.target.closest('button');if(!b)return;var id=b.dataset.i,r=rows.filter(function(x){return x.id==id})[0];
 if(b.dataset.a=='e'){editId=id;$('an').value=r.name;$('ap').value=r.phone;$('as').value=r.start_date;var k=PL.map(function(x){return x.n}).indexOf(r.plan);$('apl').value=k<0?0:k;$('ft').textContent='تعديل: '+r.name;$('save').textContent='حفظ التعديل';$('cancel').hidden=false;window.scrollTo(0,0);return}
 if(b.dataset.a=='d'){if(!confirm('تحذف اشتراك '+r.name+'؟'))return;api('/rest/v1/subscriptions?id=eq.'+id,{method:'DELETE'}).then(load)}

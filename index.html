@@ -204,8 +204,8 @@ var n=$('name').value.trim(),ph=$('phone').value.trim(),st=$('start').value,m=$(
 if(n.length<3||!/^01\d{9}$/.test(ph)||!st){m.innerHTML='<span class="bad">اكتب الاسم ورقم موبايل صحيح (11 رقم) وتاريخ البداية.</span>';return}
 var p=PLANS[sel],end=new Date(st);end.setDate(end.getDate()+p.d);var e=end.toISOString().slice(0,10);
 $('go').disabled=true;
-rpc('add_sub',{p_name:n,p_phone:ph,p_plan:p.n,p_start:st,p_end:e,p_price:p.p}).then(function(){
-m.innerHTML='<span class="ok">تم تسجيل اشتراكك يا '+esc(n)+'. ينتهي في '+fmt(end)+'. تقدر تتابعه من صفحة "متابعتي".</span>'}).catch(function(){
+rpc('add_sub',{p_name:n,p_phone:ph,p_plan:p.n,p_start:st,p_end:e,p_price:p.p}).then(function(ed){
+m.innerHTML='<span class="ok">تم تسجيل اشتراكك يا '+esc(n)+'. ينتهي في '+fmt(new Date(ed||e))+'. تقدر تتابعه من صفحة "متابعتي".</span>'}).catch(function(){
 m.innerHTML='<span class="bad">حصلت مشكلة في الحفظ، حاول تاني.</span>'}).then(function(){$('go').disabled=false})};
 
 $('chk').onclick=function(){
