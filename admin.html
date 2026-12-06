@@ -32,6 +32,9 @@ th,td{padding:8px;border-bottom:1px solid var(--ln);text-align:right;font-size:1
 <div class="bar"><input id="q" placeholder="بحث بالاسم أو الموبايل">
 <select id="f"><option value="">الكل</option><option value="ok">ساري</option><option value="warn">قرب ينتهي (7 أيام)</option><option value="bad">منتهي</option></select>
 <button class="r" id="out" style="flex:0">خروج</button></div>
+<div class="box"><b id="ft">إضافة مشترك</b>
+<div class="bar"><input id="an" placeholder="الاسم"><input id="ap" inputmode="numeric" placeholder="01XXXXXXXXX"><select id="apl"></select><input id="as" type="date"></div>
+<button id="save">إضافة</button><button class="r" id="cancel" hidden>إلغاء التعديل</button> <span id="fm" class="bad"></span></div>
 <div class="box tw"><table><thead><tr><th>الاسم</th><th>الموبايل</th><th>الباقة</th><th>ينتهي</th><th>الحالة</th><th></th></tr></thead><tbody id="tb"></tbody></table></div>
 </div>
 <script>
@@ -50,10 +53,23 @@ function st(r){var d=new Date();d.setHours(0,0,0,0);var l=Math.ceil((new Date(r.
 function draw(){var q=$('q').value.trim(),f=$('f').value,c={ok:0,warn:0,bad:0},o='';
 rows.forEach(function(r){var s=st(r);if(s.k=='warn')c.warn++;else c[s.k]++;
 if(q&&(r.name+r.phone).indexOf(q)<0)return;if(f&&s.k!=f)return;
-o+='<tr><td>'+esc(r.name)+'</td><td>'+esc(r.phone)+'</td><td>'+esc(r.plan)+'</td><td>'+esc(r.end_date)+'</td><td class="'+s.k+'">'+(s.l>0?'متبقي '+s.l+' يوم':'منتهي')+'</td><td><button data-a="r" data-i="'+r.id+'">تجديد شهر</button><button class="r" data-a="d" data-i="'+r.id+'">حذف</button></td></tr>'});
+o+='<tr><td>'+esc(r.name)+'</td><td>'+esc(r.phone)+'</td><td>'+esc(r.plan)+'</td><td>'+esc(r.end_date)+'</td><td class="'+s.k+'">'+(s.l>0?'متبقي '+s.l+' يوم':'منتهي')+'</td><td><button data-a="e" data-i="'+r.id+'">تعديل</button><button data-a="r" data-i="'+r.id+'">تجديد شهر</button><button class="r" data-a="d" data-i="'+r.id+'">حذف</button></td></tr>'});
 $('tb').innerHTML=o||'<tr><td colspan="6">مفيش نتائج</td></tr>';$('s1').textContent=c.ok;$('s2').textContent=c.warn;$('s3').textContent=c.bad}
 $('q').oninput=draw;$('f').onchange=draw;
+
+var PL=[{n:'شهر',d:30,p:450},{n:'3 شهور',d:90,p:1000}],editId=null;
+$('apl').innerHTML=PL.map(function(p,i){return '<option value="'+i+'">'+p.n+'</option>'}).join('');
+function addDays(s,d){var x=new Date(s);x.setDate(x.getDate()+d);return x.toISOString().slice(0,10)}
+function resetForm(){editId=null;['an','ap','as'].forEach(function(i){$(i).value=''});$('apl').value=0;$('ft').textContent='إضافة مشترك';$('save').textContent='إضافة';$('cancel').hidden=true;$('fm').textContent=''}
+$('cancel').onclick=resetForm;
+$('save').onclick=function(){
+var n=$('an').value.trim(),ph=$('ap').value.trim(),st=$('as').value,p=PL[$('apl').value];
+if(n.length<3||!/^01\d{9}$/.test(ph)||!st){$('fm').textContent='اكتب الاسم ورقم موبايل صحيح (11 رقم) وتاريخ البداية';return}
+var body={name:n,phone:ph,plan:p.n,start_date:st,end_date:addDays(st,p.d),price:p.p};
+var req=editId?api('/rest/v1/subscriptions?id=eq.'+editId,{method:'PATCH',body:JSON.stringify(body)}):api('/rest/v1/subscriptions',{method:'POST',body:JSON.stringify(body),headers:{Prefer:'return=minimal'}});
+req.then(function(){resetForm();load()}).catch(function(c){$('fm').textContent='فشل الحفظ ('+c+')'})};
 $('tb').onclick=function(e){var b=e.target.closest('button');if(!b)return;var id=b.dataset.i,r=rows.filter(function(x){return x.id==id})[0];
+if(b.dataset.a=='e'){editId=id;$('an').value=r.name;$('ap').value=r.phone;$('as').value=r.start_date;var k=PL.map(function(x){return x.n}).indexOf(r.plan);$('apl').value=k<0?0:k;$('ft').textContent='تعديل: '+r.name;$('save').textContent='حفظ التعديل';$('cancel').hidden=false;window.scrollTo(0,0);return}
 if(b.dataset.a=='d'){if(!confirm('تحذف اشتراك '+r.name+'؟'))return;api('/rest/v1/subscriptions?id=eq.'+id,{method:'DELETE'}).then(load)}
 else{var base=new Date(r.end_date),t=new Date();if(base<t)base=t;base.setDate(base.getDate()+30);
 api('/rest/v1/subscriptions?id=eq.'+id,{method:'PATCH',body:JSON.stringify({end_date:base.toISOString().slice(0,10)})}).then(load)}};
